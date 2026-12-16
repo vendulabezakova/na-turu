@@ -3,13 +3,23 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Beskydy ve 3D</title>
+    <title>Na túru – Beskydy</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.22.0/dist/maplibre-gl.css">
     <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
     <div id="map"></div>
+    <button type="button" class="prehled">Zpět na přehled</button>
+    <main class="panel">
+        <header>
+            <h1>Na túru <span>Beskydy</span></h1>
+            <button type="button" class="sbalit" aria-expanded="true" aria-controls="seznam">Sbalit</button>
+        </header>
+        <div class="filtry"></div>
+        <p class="pocet" role="status"></p>
+        <ul class="seznam" id="seznam"></ul>
+    </main>
     <script src="js/config.js"></script>
-    <script type="module" src="js/map.js"></script>
+    <script type="module" src="js/app.js"></script>
 </body>
 </html>

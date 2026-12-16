@@ -1,13 +1,442 @@
+@font-face {
+    font-family: 'Fraunces';
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/fraunces-latin-ext-600-normal.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+    font-family: 'Fraunces';
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/fraunces-latin-600-normal.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Fraunces';
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/fraunces-latin-ext-700-normal.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+    font-family: 'Fraunces';
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/fraunces-latin-700-normal.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/ibm-plex-sans-latin-ext-400-normal.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/ibm-plex-sans-latin-ext-600-normal.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+    --nadpis: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --papir: #efeadf;
+    --inkoust: #2f2a22;
+    --tlumena: #655d4c;
+    --linka: #bdb49e;
+}
+
 body {
     margin: 0;
+    background: var(--papir);
+    color: var(--inkoust);
+    font: 15px/1.45 'IBM Plex Sans', sans-serif;
 }
 
 #map {
     position: fixed;
     inset: 0;
+    background: var(--papir);
 }
 
 .mapy-logo img {
     display: block;
     width: 100px;
+}
+
+/* Značky trasy */
+.znacka {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #33291f;
+    font: 600 13px/1 'IBM Plex Sans', sans-serif;
+    text-shadow: 0 0 3px #f8f3e7, 0 0 3px #f8f3e7, 0 0 3px #f8f3e7, 0 0 3px #f8f3e7;
+    cursor: pointer;
+}
+
+.znacka::after {
+    content: '';
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    margin: 4px 0 -8px;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: var(--barva);
+    box-shadow: 0 0 0 1px #33291f;
+}
+
+/* Tlačítka */
+button {
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+button:focus-visible {
+    outline: 2px solid var(--inkoust);
+    outline-offset: 2px;
+}
+
+.prehled {
+    position: fixed;
+    top: 10px;
+    right: 52px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--linka);
+    border-radius: 4px;
+    background: var(--papir);
+    font-weight: 600;
+}
+
+/* Panel */
+.panel {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(460px, 48vw);
+    max-height: calc(100% - 32px);
+    padding: 22px 22px 8px;
+    border: 1px solid var(--linka);
+    border-radius: 4px;
+    background: var(--papir);
+}
+
+.panel p {
+    margin: 0;
+}
+
+.panel [hidden] {
+    display: none;
+}
+
+.panel header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.panel h1 {
+    margin: 0;
+    font: 700 52px/0.95 var(--nadpis);
+    text-transform: uppercase;
+}
+
+.panel h1 span {
+    display: block;
+    margin-top: 8px;
+    font-size: 21px;
+    letter-spacing: 0.42em;
+}
+
+.sbalit {
+    display: none;
+}
+
+.filtry {
+    display: grid;
+    gap: 12px;
+    margin: 20px 0 14px;
+}
+
+.filtr-popis {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--tlumena);
+    font-size: 13px;
+}
+
+.volby {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.volba {
+    flex: none;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--linka);
+    border-radius: 4px;
+    background: none;
+    font-size: 14px;
+}
+
+.volba[aria-pressed='true'] {
+    border-color: var(--inkoust);
+    background: var(--inkoust);
+    color: var(--papir);
+}
+
+.volba-pocet {
+    opacity: 0.75;
+}
+
+.pocet {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--inkoust);
+    font-weight: 600;
+}
+
+.seznam {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    scrollbar-color: var(--linka) transparent;
+    scrollbar-width: thin;
+    list-style: none;
+}
+
+.prazdno {
+    padding: 14px 0;
+}
+
+.trasa + .trasa {
+    border-top: 1px solid var(--linka);
+}
+
+.trasa-hlavicka {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 0;
+    border: 0;
+    background: none;
+    text-align: left;
+}
+
+.trasa-hlavicka:focus-visible {
+    outline-offset: -2px;
+}
+
+.tecka {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    margin-top: 7px;
+    border-radius: 50%;
+}
+
+.trasa-nazev,
+.trasa-udaje {
+    display: block;
+}
+
+.trasa-nazev {
+    font: 600 19px/1.3 var(--nadpis);
+}
+
+.trasa-udaje {
+    color: var(--tlumena);
+    font-size: 14px;
+}
+
+.trasa-detail {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    padding: 0 0 16px 24px;
+}
+
+.trasa-detail table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.trasa-detail th,
+.trasa-detail td {
+    padding: 4px 0;
+    font-weight: 400;
+    text-align: right;
+}
+
+.trasa-detail th {
+    text-align: left;
+}
+
+.trasa-detail tfoot th,
+.trasa-detail tfoot td {
+    border-top: 1px solid var(--linka);
+    font-weight: 600;
+}
+
+.stitek {
+    padding: 2px 8px;
+    border: 1px dashed var(--inkoust);
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.ukazat {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--inkoust);
+    color: var(--papir);
+    font-weight: 600;
+}
+
+.priprava {
+    color: var(--tlumena);
+    font-size: 14px;
+}
+
+/* Logo Mapy.com je povinné, na desktopu ho proto panel odsune doprava. */
+@media (min-width: 700px) {
+    .maplibregl-ctrl-top-left {
+        left: calc(min(460px, 48vw) + 26px);
+    }
+}
+
+/* Nízké displeje (telefon na šířku): posouvá se celý panel. */
+@media (min-width: 700px) and (max-height: 560px) {
+    .panel {
+        overflow-y: auto;
+    }
+
+    .seznam {
+        flex: none;
+        overflow: visible;
+    }
+}
+
+@media (pointer: coarse) {
+    .volba {
+        min-height: 44px;
+    }
+
+    .maplibregl-ctrl-group button {
+        width: 44px;
+        height: 44px;
+    }
+
+    .prehled {
+        right: 66px;
+    }
+}
+
+/* Mobil: spodní lišta */
+@media (max-width: 699px) {
+    .panel {
+        inset: auto 0 0;
+        width: auto;
+        max-height: 45%;
+        padding: 10px 16px env(safe-area-inset-bottom);
+        border-width: 1px 0 0;
+        border-radius: 0;
+    }
+
+    .panel h1 {
+        font-size: 30px;
+    }
+
+    .panel h1 span {
+        margin-top: 3px;
+        font-size: 14px;
+    }
+
+    .sbalit {
+        display: block;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .filtry {
+        gap: 6px;
+        margin: 8px -16px;
+    }
+
+    .filtr-popis {
+        display: none;
+    }
+
+    .volby {
+        flex-wrap: nowrap;
+        padding: 0 16px;
+        overflow-x: auto;
+        scroll-padding: 0 16px;
+        scrollbar-width: none;
+    }
+
+    .volba {
+        min-height: 44px;
+    }
+
+    .pocet {
+        padding-bottom: 5px;
+    }
+
+    .sbaleny .seznam {
+        display: none;
+    }
+
+    .maplibregl-ctrl-bottom-right {
+        bottom: var(--vyska-panelu, 45%);
+    }
 }

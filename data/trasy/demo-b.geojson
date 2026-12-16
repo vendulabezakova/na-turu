@@ -1,0 +1,46 @@
+{
+ "type": "FeatureCollection",
+ "properties": {
+  "start": {
+   "nazev": "[start]",
+   "poloha": [
+    18.22,
+    49.47
+   ]
+  },
+  "cil": {
+   "nazev": "[cíl]",
+   "poloha": [
+    18.29,
+    49.487
+   ]
+  }
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {},
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      18.22,
+      49.47
+     ],
+     [
+      18.24,
+      49.48
+     ],
+     [
+      18.265,
+      49.478
+     ],
+     [
+      18.29,
+      49.487
+     ]
+    ]
+   }
+  }
+ ]
+}

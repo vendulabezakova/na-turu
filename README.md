@@ -14,6 +14,12 @@ python3 -m http.server 8000
 
 Pak otevři <http://localhost:8000>. Otevření `index.html` přímo ze souboru nefunguje.
 
+## Trasy
+
+Seznam tras je v `data/trasy/trasy.json`, filtry i karty se z něj generují. Novou trasu přidáš záznamem v `trasy` a souborem GeoJSON, na který odkazuje `geojson`. Trasu smažeš odebráním obojího. Záznamy s `"demo": true` jsou jen ukázky pro test filtrů.
+
+`javorniky-2-dny.geojson` vytváří z GPX skript `python3 scripts/gpx_to_geojson.py`.
+
 ## API klíč
 
 Klíč k Mapy.cz je v `js/config.js` a commituje se. V prohlížeči je vždy veřejně viditelný, proto je v [administraci Mapy.cz](https://developer.mapy.com/) omezený na referrery. Pro jinou doménu ji přidej mezi povolené.

@@ -1,0 +1,54 @@
+{
+  "typy": [
+    { "id": "jednodenni", "filtr": "Jednodenní", "popisek": "1 den" },
+    { "id": "dvoudenni", "filtr": "Dvoudenní", "popisek": "2 dny" },
+    { "id": "okruh", "filtr": "Okruhy", "popisek": "okruh" }
+  ],
+  "obtiznosti": [
+    { "id": "lehka", "filtr": "Lehká", "popisek": "lehká" },
+    { "id": "stredni", "filtr": "Střední", "popisek": "střední" },
+    { "id": "narocna", "filtr": "Náročná", "popisek": "náročná" },
+    { "id": "velmi-narocna", "filtr": "Velmi náročná", "popisek": "velmi náročná" }
+  ],
+  "trasy": [
+    {
+      "id": "javorniky-2-dny",
+      "nazev": "Javorníky přes Bačkárku",
+      "typ": "dvoudenni",
+      "obtiznost": "stredni",
+      "delka_km": 40.3,
+      "stoupani_m": 1203,
+      "klesani_m": 1094,
+      "popis": "Halenkov, zast. → Chata Bačkárka → Velké Karlovice",
+      "geojson": "data/trasy/javorniky-2-dny.geojson",
+      "barva": "#4b2ea6",
+      "demo": false
+    },
+    {
+      "id": "demo-b",
+      "nazev": "[Trasa B – příklad]",
+      "typ": "jednodenni",
+      "obtiznost": "lehka",
+      "delka_km": "[km]",
+      "stoupani_m": "[m]",
+      "klesani_m": "[m]",
+      "popis": "[start] → [cíl]",
+      "geojson": "data/trasy/demo-b.geojson",
+      "barva": "#0f6e68",
+      "demo": true
+    },
+    {
+      "id": "demo-c",
+      "nazev": "[Trasa C – příklad]",
+      "typ": "okruh",
+      "obtiznost": "narocna",
+      "delka_km": "[km]",
+      "stoupani_m": "[m]",
+      "klesani_m": "[m]",
+      "popis": "[start] → [cíl]",
+      "geojson": "data/trasy/demo-c.geojson",
+      "barva": "#b0431e",
+      "demo": true
+    }
+  ]
+}
