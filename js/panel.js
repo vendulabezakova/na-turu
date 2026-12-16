@@ -1,23 +1,24 @@
-// Panel s filtry, seznamem tras (mobil) a detailem trasy (desktop). Všechno se generuje
-// z data/trasy/trasy.json.
+// Panel s filtry a detailem trasy. Všechno se generuje z data/trasy/trasy.json.
 import { vytvorPocasi } from './pocasi.js';
-import { hodnota, prvek, tlacitko } from './prvky.js';
+import { hodnota, odkaz, prvek, tlacitko } from './prvky.js';
+import { pridejTah } from './tah.js';
+
+const mobil = window.matchMedia('(max-width: 699px)');
 
 const mnozne = new Intl.PluralRules('cs');
 const TVARY = { one: 'trasa', few: 'trasy', many: 'trasy', other: 'tras' };
 
 /**
  * Vytvoří obsah panelu.
- * Volání zpět: filtr(typ, obtiznost), karta(id), ukazat(id), prehled().
+ * Volání zpět: filtr({ typ, obtiznost }), prepnutyFiltry(), prehled().
  */
 export function vytvorPanel(katalog, volani) {
     const panel = document.querySelector('.panel');
     const pocet = panel.querySelector('.pocet');
-    const seznam = panel.querySelector('.seznam');
-    const sbalit = panel.querySelector('.sbalit');
+    const filtrPanel = panel.querySelector('.filtr-panel');
     const filtrovat = panel.querySelector('.filtrovat');
     const detail = panel.querySelector('.detail');
-    const prazdno = prvek('p', 'prazdno', 'Pro tenhle výběr zatím nemám žádnou trasu.');
+    const prazdno = panel.querySelector('.prazdno');
     const filtr = { typ: null, obtiznost: null };
 
     function radekFiltru(klic, popis, vse, moznosti, sPoctem) {
@@ -47,20 +48,12 @@ export function vytvorPanel(katalog, volani) {
         radekFiltru('obtiznost', 'Náročnost', 'Jakákoli', katalog.obtiznosti, false),
     );
 
-    const karty = new Map(katalog.trasy.map((trasa) => [trasa.id, vytvorKartu(trasa, katalog, volani)]));
-    seznam.append(...[...karty.values()].map((k) => k.element), prazdno);
-
-    function prepniSeznam(sbaleny) {
-        panel.classList.toggle('sbaleny', sbaleny);
-        sbalit.setAttribute('aria-expanded', String(!sbaleny));
-        sbalit.textContent = sbaleny ? 'Seznam' : 'Sbalit';
-    }
-    sbalit.addEventListener('click', () => prepniSeznam(!panel.classList.contains('sbaleny')));
-
-    // Filtry se na desktopu otevírají tlačítkem, na mobilu jsou vidět pořád.
     function prepniFiltry(otevrene) {
         panel.classList.toggle('filtry-otevrene', otevrene);
         filtrovat.setAttribute('aria-expanded', String(otevrene));
+        filtrPanel.classList.remove('tahne');
+        filtrPanel.style.transform = '';
+        volani.prepnutyFiltry();
     }
     const jsouFiltryOtevrene = () => panel.classList.contains('filtry-otevrene');
     function zavriFiltry() {
@@ -70,6 +63,19 @@ export function vytvorPanel(katalog, volani) {
     filtrovat.addEventListener('click', () => prepniFiltry(!jsouFiltryOtevrene()));
     panel.querySelector('.zavrit').addEventListener('click', zavriFiltry);
     filtrovat.hidden = false;
+    panel.querySelector('.zpet').addEventListener('click', volani.prehled);
+
+    // Na mobilu je filtr panel zespodu a zavře se i tahem dolů.
+    pridejTah(filtrPanel, {
+        uchop: '.uchyt-filtru',
+        muze: () => ({ dolu: mobil.matches && filtrPanel.scrollTop <= 0 }),
+        tahne(dy) {
+            filtrPanel.classList.add('tahne');
+            filtrPanel.style.transform = `translateY(${Math.max(0, dy)}px)`;
+        },
+        konec: (dy, rychlost) => (dy > 80 || rychlost > 0.4 ? zavriFiltry() : prepniFiltry(true)),
+        zrus: () => prepniFiltry(true),
+    });
 
     function popisFiltru(pocetTras) {
         const nazvy = [
@@ -86,68 +92,51 @@ export function vytvorPanel(katalog, volani) {
         panel.classList.toggle('s-detailem', Boolean(trasa));
         detail.hidden = !trasa;
         detail.replaceChildren(...(trasa ? obsahDetailu(trasa, katalog, volani.prehled) : []));
-        panel.scrollTop = 0;
+        detail.scrollTop = 0;
     }
 
-    function prekresli({ viditelne, rozbalena, vDetailu: trasa }) {
+    function prekresli({ viditelne, vybrana }) {
         filtrovat.textContent = popisFiltru(viditelne.length);
-        prekresliDetail(trasa);
+        filtrovat.classList.toggle('aktivni', Boolean(filtr.typ || filtr.obtiznost));
+        prekresliDetail(vybrana);
         pocet.textContent = `${viditelne.length} ${TVARY[mnozne.select(viditelne.length)]}`;
         prazdno.hidden = viditelne.length > 0;
-        for (const [id, karta] of karty) {
-            karta.element.hidden = !viditelne.some((t) => t.id === id);
-            karta.hlavicka.setAttribute('aria-expanded', String(id === rozbalena));
-            karta.detail.hidden = id !== rozbalena;
-        }
     }
 
     return {
-        element: panel,
         prekresli,
-        prepniSeznam,
         prepniFiltry,
         zavriFiltry,
         jsouFiltryOtevrene,
-        zamerDetail: () => detail.querySelector('button').focus({ preventScroll: true }),
+        zamerDetail: () => (mobil.matches ? panel.querySelector('.zpet') : detail.querySelector('.vsechny'))
+            .focus({ preventScroll: true }),
         zamerFiltr: () => filtrovat.focus({ preventScroll: true }),
-        ukazKartu: (id) => karty.get(id).element.scrollIntoView({ block: 'nearest' }),
     };
 }
 
-function vytvorKartu(trasa, katalog, volani) {
-    const typ = katalog.typy.find((t) => t.id === trasa.typ);
-    const obtiznost = katalog.obtiznosti.find((o) => o.id === trasa.obtiznost);
-
-    const tecka = prvek('span', 'tecka');
-    tecka.style.background = trasa.barva;
-    const udaje = [
-        typ.popisek,
-        hodnota(trasa.delka_km, 'km', 1),
-        `↑${hodnota(trasa.stoupani_m, 'm')}`,
-        obtiznost.popisek,
-    ].join(' · ');
-    const hlavicka = tlacitko('trasa-hlavicka', tecka, prvek('span', '',
-        prvek('span', 'trasa-nazev', trasa.nazev),
-        prvek('span', 'trasa-udaje', udaje)));
-    hlavicka.addEventListener('click', () => volani.karta(trasa.id));
-
-    const detail = prvek('div', 'trasa-detail');
-    detail.id = `trasa-${trasa.id}`;
-    hlavicka.setAttribute('aria-controls', detail.id);
-    if (trasa.demo) detail.append(prvek('p', 'stitek', 'ukázka – není skutečná trasa'));
-    detail.append(prvek('p', '', trasa.popis));
-    if (trasa.data.features.length > 1) detail.append(tabulkaDni(trasa));
+/** Detail vybrané trasy. Úchyt a odkaz na počasí jsou vidět jen na mobilu, obsluhuje je js/list.js. */
+function obsahDetailu(trasa, katalog, zpet) {
+    const udaj = (popis, h) => prvek('div', '', prvek('dt', '', popis), prvek('dd', '', h));
     const nejvyssi = trasa.data.properties.nejvyssi_bod;
-    if (nejvyssi) detail.append(prvek('p', '', `Nejvyšší bod: ${hodnota(nejvyssi.vyska_m, 'm n. m.')}`));
-    const ukazat = tlacitko('ukazat', 'Zobrazit na mapě');
-    ukazat.addEventListener('click', () => volani.ukazat(trasa.id));
-    detail.append(ukazat, prvek('p', 'priprava', 'Článek na blogu: v přípravě'), prvek('p', 'priprava', 'Spoje: v přípravě'));
-
-    return { element: prvek('li', 'trasa', hlavicka, detail), hlavicka, detail };
+    return [
+        hlavickaDetailu(trasa, katalog, zpet),
+        prvek('div', 'detail-obsah',
+            ...(trasa.demo ? [prvek('p', 'stitek', 'ukázka – není skutečná trasa')] : []),
+            zastavky(trasa),
+            prvek('dl', 'souhrn',
+                udaj('Celkem', hodnota(trasa.delka_km, 'km', 1)),
+                udaj('Stoupání', hodnota(trasa.stoupani_m, 'm')),
+                udaj('Nejvyšší bod', hodnota(nejvyssi?.vyska_m ?? '[m]', 'm')),
+                udaj('Čas chůze', hodnota(trasa.cas_h, 'h'))),
+            tlacitko('vice', trasa.demo ? 'Zobrazit etapy' : 'Zobrazit počasí a etapy'),
+            ...(trasa.demo ? [] : [vytvorPocasi(trasa)]),
+            odkaz(trasa.clanek, 'Článek o trase', 'clanek'),
+            prvek('p', 'spoje', 'Spoje připravuju.')),
+    ];
 }
 
-/** Detail vybrané trasy na desktopu. */
-function obsahDetailu(trasa, katalog, zpet) {
+/** Návrat, název a fotka; bez fotky (nebo když se nenačte) je text tmavý na pozadí panelu. */
+function hlavickaDetailu(trasa, katalog, zpet) {
     const typ = katalog.typy.find((t) => t.id === trasa.typ);
     const obtiznost = katalog.obtiznosti.find((o) => o.id === trasa.obtiznost);
 
@@ -158,37 +147,40 @@ function obsahDetailu(trasa, katalog, zpet) {
 
     const nazev = prvek('h2', '', trasa.nazev);
     nazev.id = 'detail-nazev';
-    const udaj = (popis, h) => prvek('div', '', prvek('dt', '', popis), prvek('dd', '', h));
+    const hlavicka = prvek('header', 'detail-hlavicka',
+        tlacitko('uchyt'),
+        prvek('div', 'detail-lista', vsechny, tlacitko('skryt', 'Skrýt panel'), zavrit),
+        prvek('div', '', nazev, prvek('p', '', `${typ.v_detailu}, ${obtiznost.v_detailu}`)));
 
-    return [
-        prvek('div', 'detail-lista', vsechny, zavrit),
-        nazev,
-        prvek('p', 'detail-typ', `${typ.popisek} · ${obtiznost.popisek}`),
-        ...(trasa.demo ? [prvek('p', 'stitek', 'ukázka – není skutečná trasa')] : []),
-        prvek('dl', '',
-            udaj('Délka', hodnota(trasa.delka_km, 'km', 1)),
-            udaj('Stoupání', hodnota(trasa.stoupani_m, 'm')),
-            udaj('Klesání', hodnota(trasa.klesani_m, 'm')),
-            udaj('Čas chůze', hodnota(trasa.cas_h, 'h'))),
-        prvek('p', '', trasa.popis),
-        ...(trasa.data.features.length > 1 ? [tabulkaDni(trasa)] : []),
-        ...(trasa.demo ? [] : [vytvorPocasi(trasa)]),
-        prvek('p', 'priprava', 'Spoje: v přípravě'),
-        prvek('p', 'priprava', 'Článek na blogu (v přípravě)'),
-    ];
+    if (trasa.foto) {
+        const foto = prvek('img', '');
+        foto.alt = trasa.foto_alt;
+        foto.draggable = false;
+        foto.addEventListener('error', () => {
+            foto.remove();
+            hlavicka.classList.remove('s-fotkou');
+        });
+        foto.src = trasa.foto;
+        hlavicka.classList.add('s-fotkou');
+        hlavicka.prepend(foto);
+    }
+    return hlavicka;
 }
 
-function tabulkaDni(trasa) {
-    const radek = (znacka, hodnoty) => prvek('tr', '', ...hodnoty.map((h, i) => {
-        const bunka = prvek(i ? znacka : 'th', '', h);
-        if (bunka.tagName === 'TH') bunka.scope = znacka === 'th' ? 'col' : 'row';
-        return bunka;
-    }));
-    const cisla = (popis, km, nahoru, dolu) => radek('td', [
-        popis, hodnota(km, 'km', 1), `↑${hodnota(nahoru, 'm')}`, `↓${hodnota(dolu, 'm')}`,
-    ]);
-    return prvek('table', '',
-        prvek('tbody', '', ...trasa.data.features.map(({ properties: d }) => (
-            cisla(`Den ${d.den}`, d.km, d.stoupani_m, d.klesani_m)))),
-        prvek('tfoot', '', cisla('Celkem', trasa.delka_km, trasa.stoupani_m, trasa.klesani_m)));
+/** Start, noclehy a cíl pod sebou, mezi nimi údaje jednotlivých dnů. */
+function zastavky(trasa) {
+    const dny = trasa.data.features.map((f) => f.properties);
+    const { start, cil } = trasa.data.properties;
+    const useky = dny.map((d) => prvek('p', 'usek',
+        prvek('span', 'usek-km', hodnota(d.km ?? trasa.delka_km, 'km', 1)),
+        prvek('span', '', `↑ ${hodnota(d.stoupani_m ?? trasa.stoupani_m, 'm')}`),
+        prvek('span', '', `↓ ${hodnota(d.klesani_m ?? trasa.klesani_m, 'm')}`),
+        ...(dny.length > 1 ? [prvek('span', 'usek-den', `${d.den}. den`)] : [])));
+    const zastavka = (popis, nazev, ...usek) => prvek('li', '',
+        prvek('span', 'jen-ctecka', `${popis}: `), prvek('span', 'zastavka-nazev', nazev), ...usek);
+
+    return prvek('ol', 'zastavky',
+        zastavka('Start', dny[0].odkud ?? start.nazev, useky[0]),
+        ...dny.slice(0, -1).map((d, i) => zastavka('Nocleh', d.kam, useky[i + 1])),
+        zastavka('Cíl', dny.at(-1).kam ?? cil.nazev));
 }

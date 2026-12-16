@@ -2,22 +2,23 @@
 import { map, nastavNejmensiZoom, OBLAST } from './map.js';
 
 const PREHLED = { pitch: 50, bearing: -12 };
+const NAKLON_TRASY = 60;
 const DRIFT = { stupneZaS: 1, dojezd: 2, snimkuZaS: 30 }; // délka je v js/config.js
 const ODSTUP = 16; // mezera v px mezi oblastí a panelem nebo ovládáním v celkovém pohledu
 const ZDROJE_DLAZDIC = ['mapy', 'teren', 'stinovani'];
 
-let okrajeTrasy = () => ({ top: 0, right: 0, bottom: 0, left: 0 });
-let okrajePrehledu = () => [okrajeTrasy()];
-let prekazkyPrehledu = () => [];
+const CELA_PLOCHA = () => ({ moznosti: [{ top: 0, right: 0, bottom: 0, left: 0 }], prekazky: [] });
+let mistoProTrasu = CELA_PLOCHA;
+let mistoProPrehled = CELA_PLOCHA;
 
 /**
- * Nastaví funkce, které vracejí odsazení záběru od krajů (panel, ovládání). Pro celkový pohled
- * jich je víc na výběr a k nim obdélníky, kterým se má vyhnout.
+ * Nastaví funkce, které vracejí volné místo v mapě: { moznosti, prekazky }. Možnosti jsou odsazení
+ * od krajů, ze kterých se vybere to s největším přiblížením, překážky obdélníky, kterým se má
+ * záběr vyhnout (panel, ovládání).
  */
-export function nastavOkraje({ trasa, prehled, prekazky }) {
-    okrajeTrasy = trasa;
-    okrajePrehledu = prehled;
-    prekazkyPrehledu = prekazky;
+export function nastavOkraje({ trasa, prehled }) {
+    mistoProTrasu = trasa;
+    mistoProPrehled = prehled;
 }
 
 /**
@@ -77,7 +78,9 @@ function zaber(body, { pitch, bearing, padding, prekazky = [], maxZoom = 14 }) {
         if (zkus(pul)) od = pul;
         else po = pul;
     }
-    const [sx, sy] = zkus(od);
+    const stredZaberu = zkus(od);
+    if (!stredZaberu) return null; // ani nejmenší záběr se překážkám nevyhne
+    const [sx, sy] = stredZaberu;
     const x = sx * cosB - sy * sinB;
     const y = sx * sinB + sy * cosB;
     return {
@@ -89,23 +92,41 @@ function zaber(body, { pitch, bearing, padding, prekazky = [], maxZoom = 14 }) {
     };
 }
 
+function nejvetsiZaber(body, pohled, { moznosti, prekazky }) {
+    const zabery = moznosti.map((padding) => zaber(body, { ...pohled, padding, prekazky })).filter(Boolean);
+    if (!zabery.length) return zaber(body, { ...pohled, padding: moznosti[0] }); // moc malé okno
+    return zabery.reduce((a, b) => (b.zoom > a.zoom ? b : a));
+}
+
 function zaberPrehledu() {
-    const prekazky = prekazkyPrehledu();
-    const prehled = okrajePrehledu()
-        .map((padding) => zaber(OBLAST, { ...PREHLED, padding, prekazky }))
-        .reduce((a, b) => (b.zoom > a.zoom ? b : a)); // ten, kde je oblast největší
+    const prehled = nejvetsiZaber(OBLAST, PREHLED, mistoProPrehled());
     nastavNejmensiZoom(prehled.zoom); // dál než na celou oblast se oddálit nedá
     return prehled;
 }
 
-export function letNaTrasu(body) {
+let bodyTrasy = null; // body trasy, na kterou se naposledy letělo
+let posunuto = false; // od té doby už mapou pohnul uživatel
+map.on('movestart', (e) => { if (e.originalEvent) posunuto = true; });
+
+export function letNaTrasu(body, pohled = { pitch: NAKLON_TRASY, bearing: 0 }) {
     ukonciUvod();
-    map.flyTo({ ...zaber(body, { pitch: 60, bearing: 0, padding: okrajeTrasy() }), maxDuration: 3500 });
+    bodyTrasy = body;
+    posunuto = false;
+    map.flyTo({ ...nejvetsiZaber(body, pohled, mistoProTrasu()), maxDuration: 3500 });
 }
 
 export function letNaPrehled() {
     ukonciUvod();
+    bodyTrasy = null;
     map.flyTo({ ...zaberPrehledu(), maxDuration: 3500 });
+}
+
+/** Nakloní nebo narovná mapu. Trasa zůstane celá v záběru, pokud si ho uživatel sám neposunul. */
+export function naklon(zapnout) {
+    ukonciUvod();
+    const pohled = { pitch: zapnout ? NAKLON_TRASY : 0, bearing: map.getBearing() };
+    if (bodyTrasy && !posunuto) letNaTrasu(bodyTrasy, pohled);
+    else map.easeTo({ ...pohled, duration: 600 });
 }
 
 /**

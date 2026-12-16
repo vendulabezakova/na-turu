@@ -18,3 +18,10 @@ export function tlacitko(trida, ...obsah) {
     e.type = 'button';
     return e;
 }
+
+export function odkaz(adresa, text, trida) {
+    const a = prvek('a', trida, text);
+    a.href = adresa;
+    a.target = '_blank';
+    return a;
+}

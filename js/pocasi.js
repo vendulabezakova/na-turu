@@ -1,5 +1,5 @@
 // Předpověď počasí pro dny trasy z Open-Meteo (https://open-meteo.com/en/docs).
-import { prvek, tlacitko } from './prvky.js';
+import { odkaz, prvek, tlacitko } from './prvky.js';
 
 const DNI_DOPREDU = 7;
 const NEJISTE_OD = 5; // od kolikátého dne dopředu se předpověď může ještě změnit
@@ -17,7 +17,7 @@ const naDatum = (den) => new Date(`${den}T00:00Z`);
 const posun = (den, o) => new Date(naDatum(den).getTime() + o * 864e5).toISOString().slice(0, 10);
 const popisDne = (den, tvar) => naDatum(den).toLocaleDateString('cs-CZ', {
     weekday: tvar, day: 'numeric', month: 'numeric', timeZone: 'UTC',
-});
+}).replace('. ', '.\u00a0');
 
 /** Start, nejvyšší bod a cíl dne; počítá je scripts/gpx_to_geojson.py. */
 const bodyDne = ({ properties: d }) => [d.start, d.nejvyssi_bod, d.cil];
@@ -70,7 +70,7 @@ function hodnoty(misto, velicina, den) {
 }
 
 /** Souhrn dne ze tří míst (start, nejvyšší bod, cíl), nebo null, když předpověď není celá. */
-function souhrn(mista, den) {
+function souhrn(mista, slunce, den) {
     const vsude = (velicina) => mista.map((m) => hodnoty(m, velicina, den));
     const [teploty, srazky, pravdepodobnosti, narazy] = [
         'temperature_2m', 'precipitation', 'precipitation_probability', 'wind_gusts_10m',
@@ -82,6 +82,7 @@ function souhrn(mista, den) {
     const soucet = (h) => h.reduce((a, b) => a + b, 0);
     const cele = (x) => Math.round(x) + 0; // + 0, aby nevyšlo „-0“
     return {
+        svetlo: svetlo(slunce, den),
         teplota: [Math.min(...teploty.flat()), Math.max(...teploty.flat())].map(cele),
         srazky_mm: Math.max(...srazky.map(soucet)),
         pravdepodobnost: cele(Math.max(...pravdepodobnosti.flat())),
@@ -94,50 +95,78 @@ function souhrn(mista, den) {
     };
 }
 
-/** Východ a západ slunce, např. „Světlo 7:40–15:50“; časy chodí jako RRRR-MM-DDTHH:MM. */
+/** Východ a západ slunce, např. „7:40–15:50“; časy chodí jako RRRR-MM-DDTHH:MM. */
 function svetlo(slunce, den) {
     const i = slunce?.time?.indexOf(den) ?? -1;
     const casy = [slunce?.sunrise?.[i], slunce?.sunset?.[i]];
-    if (!casy.every(Boolean)) return [];
-    return [prvek('p', 'pocasi-drobne', `Světlo ${casy.map((c) => c.slice(11).replace(/^0/, '')).join('–')}`)];
+    return casy.every(Boolean) ? casy.map((c) => c.slice(11).replace(/^0/, '')).join('–') : '–';
 }
 
 const cislo = (x) => x.toLocaleString('cs-CZ', { maximumFractionDigits: 1 }).replace('-', '−');
 const rozmezi = ([od, po]) => (od === po ? cislo(od) : `${cislo(od)} až ${cislo(po)}`) + '\u00a0°C'; // nedělitelná mezera
+const vyjmenuj = (casti) => casti.join(', ').replace(/, ([^,]*)$/, ' a $1');
 
-function vypisDne(trasaDne, den, posunDne, mista, slunce) {
-    const nadpis = prvek('h4', '', `Den ${trasaDne.properties.den ?? 1} · ${popisDne(den, 'long')}, ${OD_HODINY}–${DO_HODINY} h`);
-    const data = posunDne <= DNI_DOPREDU ? souhrn(mista, den) : null;
-    if (!data) return prvek('div', 'pocasi-den', nadpis, prvek('p', '', 'Předpověď zatím není'));
+const RADKY = [
+    ['Světlo', (d) => d.svetlo],
+    ['Teplota', (d) => rozmezi(d.teplota)],
+    ['Srážky', (d) => `${cislo(d.srazky_mm)}\u00a0mm (${d.pravdepodobnost}\u00a0%)`],
+    ['Nárazy větru', (d) => `${d.narazy}\u00a0km/h`],
+    ['Pocitově nahoře', (d) => rozmezi(d.vrchol.pocitova)],
+];
 
-    if (posunDne >= NEJISTE_OD) nadpis.append(' ', prvek('span', 'pocasi-mozna', 'může se ještě změnit'));
-    const udaj = (popis, h) => prvek('div', '', prvek('dt', '', popis), prvek('dd', '', h));
-    const { vrchol } = data;
-    const radek = prvek('p', 'pocasi-vrchol', [
-        `Nejvyšší bod (${cislo(trasaDne.properties.nejvyssi_bod.vyska_m)}\u00a0m\u00a0n.\u00a0m.): pocitově ${rozmezi(vrchol.pocitova)}`,
-        `nárazy ${vrchol.narazy}\u00a0km/h`,
-        ...(vrchol.bourka ? ['bouřka'] : []),
-    ].join(', '));
-    radek.classList.toggle('varovani', vrchol.bourka
-        || vrchol.narazy >= POCASI_NARAZY_KMH
-        || vrchol.pocitova[0] <= POCASI_POCITOVA_C);
-
-    return prvek('div', 'pocasi-den',
-        nadpis,
-        ...svetlo(slunce, den),
-        prvek('dl', '',
-            udaj('Teplota', rozmezi(data.teplota)),
-            udaj('Srážky', `${cislo(data.srazky_mm)} mm (${data.pravdepodobnost} %)`),
-            udaj('Nárazy větru', `${data.narazy} km/h`)),
-        prvek('p', 'pocasi-drobne', 'pro start, nejvyšší bod a cíl dne'),
-        radek);
+/** Tabulka se dny ve sloupcích. Den je { datum, posun, data }, data jsou null mimo předpověď. */
+function tabulka(dny) {
+    const bunka = (znacka, rozsah, ...obsah) => {
+        const b = prvek(znacka, '', ...obsah);
+        if (rozsah) b.scope = rozsah;
+        return b;
+    };
+    const hlavicka = dny.map((d) => bunka('th', 'col',
+        popisDne(d.datum, 'short'),
+        ...(d.data && d.posun >= NEJISTE_OD ? [prvek('span', 'pocasi-mozna', 'může se ještě změnit')] : [])));
+    const radky = RADKY.map(([popis, hodnotaDne], i) => prvek('tr', '', bunka('th', 'row', popis),
+        ...dny.flatMap((d) => {
+            if (d.data) return [bunka('td', '', hodnotaDne(d.data))];
+            if (i > 0) return []; // zabírá ji buňka z prvního řádku
+            const neni = bunka('td', '', 'Předpověď zatím není');
+            neni.rowSpan = RADKY.length;
+            return [neni];
+        })));
+    return prvek('table', 'pocasi-tabulka',
+        prvek('thead', '', prvek('tr', '', bunka('td', ''), ...hlavicka)),
+        prvek('tbody', '', ...radky));
 }
 
-function odkaz(adresa, text) {
-    const a = prvek('a', '', text);
-    a.href = adresa;
-    a.target = '_blank';
-    return a;
+const V_DEN = ['v neděli', 'v pondělí', 'v úterý', 've středu', 've čtvrtek', 'v pátek', 'v sobotu'];
+
+/**
+ * Věta o tom, co na nejvyšším bodě překračuje hranice z js/config.js; jinak prázdné pole.
+ * U větru a zimy jmenuje jen den, kdy je to nejhorší.
+ */
+function varovani(dny) {
+    const platne = dny.filter((d) => d.data).map((d) => ({ ...d.data.vrchol, kdy: V_DEN[naDatum(d.datum).getUTCDay()] }));
+    if (!platne.length) return [];
+    const vitr = platne.reduce((a, b) => (b.narazy > a.narazy ? b : a));
+    const zima = platne.reduce((a, b) => (b.pocitova[0] < a.pocitova[0] ? b : a));
+    const bourka = platne.filter((d) => d.bourka).map((d) => d.kdy);
+
+    const jevy = [];
+    if (vitr.narazy >= POCASI_NARAZY_KMH) jevy.push(['silný vítr', `${vitr.kdy} v nárazech až ${vitr.narazy}\u00a0km/h`]);
+    if (zima.pocitova[0] <= POCASI_POCITOVA_C) jevy.push(['velká zima', `${zima.kdy} pocitově až ${cislo(zima.pocitova[0])}\u00a0°C`]);
+    if (bourka.length) jevy.push(['bouřka', vyjmenuj(bourka)]);
+    if (!jevy.length) return [];
+
+    const [[jev, podrobnosti]] = jevy;
+    const veta = jevy.length === 1
+        ? `${jev}, ${podrobnosti}`
+        : vyjmenuj(jevy.map(([j, p]) => `${j} (${p})`));
+    return [prvek('p', 'pocasi-varovani', `Na hřebeni bude ${veta}.`)];
+}
+
+/** „so 19. 12.“, měsíc je zvlášť, protože na mobilu se do záložky nevejde. */
+function popisSMesicem(den) {
+    const [zacatek, mesic] = popisDne(den, 'short').split('\u00a0');
+    return [zacatek, prvek('span', 'mesic', `\u00a0${mesic}`)];
 }
 
 /** Sekce „Počasí na trase“. Předpověď se začne stahovat hned, jak sekce vznikne. */
@@ -153,7 +182,9 @@ export function vytvorPocasi(trasa) {
     dny.append(prvek('p', '', 'Načítám předpověď…'));
 
     const tlacitka = Array.from({ length: DNI_DOPREDU + 1 }, (_, i) => {
-        const t = tlacitko('volba', ['dnes', 'zítra'][i] ?? popisDne(posun(prvniDen, i), 'short'));
+        const t = tlacitko('zalozka');
+        if (i < 2) t.append(['dnes', 'zítra'][i]);
+        else t.append(...popisSMesicem(posun(prvniDen, i)));
         t.hidden = i >= NEJBLIZSICH && i !== doSoboty;
         t.addEventListener('click', () => {
             vybrany = i;
@@ -161,7 +192,7 @@ export function vytvorPocasi(trasa) {
         });
         return t;
     });
-    const jiny = tlacitko('volba', 'jiný den');
+    const jiny = tlacitko('zalozka jiny', 'jiný den');
     jiny.addEventListener('click', () => {
         const prvniSkryte = tlacitka.find((t) => t.hidden);
         tlacitka.forEach((t) => { t.hidden = false; });
@@ -172,27 +203,38 @@ export function vytvorPocasi(trasa) {
     function prekresli() {
         tlacitka.forEach((t, i) => t.setAttribute('aria-pressed', String(i === vybrany)));
         if (!predpoved) return;
-        dny.replaceChildren(...trasa.data.features.map((den, i) => (
-            vypisDne(den, posun(prvniDen, vybrany + i), vybrany + i, predpoved.mista.slice(i * 3, i * 3 + 3), predpoved.slunce[i * 3]))));
+        const prehledDnu = trasa.data.features.map((_, i) => {
+            const posunDne = vybrany + i;
+            const datum = posun(prvniDen, posunDne);
+            const mista = predpoved.mista.slice(i * 3, i * 3 + 3);
+            const data = posunDne <= DNI_DOPREDU ? souhrn(mista, predpoved.slunce[i * 3], datum) : null;
+            return { datum, posun: posunDne, data };
+        });
+        dny.replaceChildren(tabulka(prehledDnu), ...varovani(prehledDnu));
     }
     prekresli();
 
     nacti(trasa).then((p) => {
         predpoved = p;
-        const cas = p.stazeno.toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' });
-        zdroj.append(`Staženo ${cas} · zdroj `, odkaz('https://open-meteo.com/', 'Open-Meteo'),
-            ' (', odkaz('https://creativecommons.org/licenses/by/4.0/deed.cs', 'CC BY 4.0'), ')');
+        const cas = {
+            datum: p.stazeno.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' }),
+            hodiny: p.stazeno.toLocaleTimeString('cs-CZ', { hour: 'numeric', minute: '2-digit' }),
+        };
+        zdroj.append(
+            prvek('span', 'pocasi-platnost', `Pro start, nejvyšší bod a cíl každého dne, ${OD_HODINY}–${DO_HODINY} h.`),
+            `Staženo ${cas.datum} v ${cas.hodiny} z `, odkaz('https://open-meteo.com/', 'Open-Meteo'),
+            ' (', odkaz('https://creativecommons.org/licenses/by/4.0/deed.cs', 'CC BY 4.0'), ')',
+        );
         prekresli();
     }).catch((chyba) => {
         console.error(chyba);
         dny.replaceChildren(prvek('p', '', 'Předpověď se nepodařilo načíst'));
     });
 
-    const volby = prvek('div', 'volby', ...tlacitka, jiny);
+    const volby = prvek('div', 'zalozky', ...tlacitka, jiny);
     volby.setAttribute('role', 'group');
     volby.setAttribute('aria-label', 'Kdy vyrážíš?');
     return prvek('section', 'pocasi',
         prvek('h3', '', 'Počasí na trase'),
-        prvek('p', 'pocasi-otazka', 'Kdy vyrážíš?'),
         volby, dny, zdroj);
 }

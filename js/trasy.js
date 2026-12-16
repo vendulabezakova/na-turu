@@ -2,8 +2,6 @@
 import * as maplibregl from 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.22.0/dist/maplibre-gl.mjs';
 import { map } from './map.js';
 
-const SEDA = '#8c8570';
-
 async function nactiJson(url) {
     // Prohlížeč se zeptá, jestli se soubor nezměnil, ať nezůstane u starých dat.
     const odpoved = await fetch(url, { cache: 'no-cache' });
@@ -60,13 +58,11 @@ export function pridejTrasy(trasy, priKliku) {
 
     let znacky = [];
 
-    return function prekresli({ viditelne, vybrana, barevne }) {
+    return function prekresli({ viditelne, vybrana }) {
         const vFiltru = ['in', ['get', 'trasa'], ['literal', viditelne.map((t) => t.id)]];
         const jeVybrana = ['==', ['get', 'trasa'], vybrana?.id ?? ''];
-        // Barevné trasy (desktop) jsou v přehledu plné a vedle vybrané zeslábnou, jinak jsou šedé.
-        const [krytiOkraje, krytiCary] = !barevne ? [0.8, 0.5] : vybrana ? [0.35, 0.35] : [1, 1];
-        map.setPaintProperty('trasy-ostatni', 'line-color', barevne ? ['get', 'barva'] : SEDA);
-        for (const [vrstva, kryti] of [['trasy-ostatni-okraj', krytiOkraje], ['trasy-ostatni', krytiCary]]) {
+        const kryti = vybrana ? 0.35 : 1; // vedle vybrané trasy ostatní zeslábnou
+        for (const vrstva of ['trasy-ostatni-okraj', 'trasy-ostatni']) {
             map.setFilter(vrstva, ['!', jeVybrana]);
             map.setPaintProperty(vrstva, 'line-opacity', ['case', vFiltru, kryti, 0.1]);
         }

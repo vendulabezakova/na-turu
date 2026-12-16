@@ -88,12 +88,14 @@ export function vytvorStitky(katalog, priKliku, prekazky) {
         svg.append(linka);
 
         const element = prvek('div', 'kotva', svg, tlacitkoStitku);
+        element.style.setProperty('--barva', trasa.barva);
         const poloha = polovina(trasa.body);
         const marker = new maplibregl.Marker({ element, opacityWhenCovered: '1' }).setLngLat(poloha);
-        const chtene = trasa.stitek_posun ?? POSUN;
-        return { trasa, element, tlacitko: tlacitkoStitku, linka, marker, poloha, chtene, posun: chtene };
+        return { trasa, element, tlacitko: tlacitkoStitku, linka, marker, poloha, chtene: POSUN, posun: POSUN };
     });
     let zobrazene = [];
+    let maloMista = false; // na malém displeji záleží na tom, který štítek se umístí první
+    let stesnane = false; // některý štítek kříží cizí linku nebo se nevejde
 
     function zmer(stitek) {
         stitek.sirka = stitek.tlacitko.offsetWidth;
@@ -123,8 +125,24 @@ export function vytvorStitky(katalog, priKliku, prekazky) {
             .map((n) => [daleko(n, stitek.posun) + daleko(n, stitek.chtene) + Math.hypot(...n), n])
             .sort((a, b) => a[0] - b[0])
             .map(([, n]) => n);
-        return podleVzdalenosti.find((n) => volno(n, MEZERA, true))
-            ?? podleVzdalenosti.find((n) => volno(n, MEZERA, false));
+        const hezke = podleVzdalenosti.find((n) => volno(n, MEZERA, true));
+        stesnane ||= !hezke;
+        return hezke ?? podleVzdalenosti.find((n) => volno(n, MEZERA, false));
+    }
+
+    /** Najde místa pro štítky v daném pořadí. Nastaví stesnane. */
+    function rozvrhni(poradi, kotvy) {
+        stesnane = false;
+        const posuny = new Map();
+        const hotove = [];
+        for (const s of poradi.filter((p) => kotvy.includes(p))) {
+            const posun = umisti(s, hotove, kotvy);
+            if (!posun) continue;
+            const [x, y] = posun;
+            posuny.set(s, posun);
+            hotove.push({ bod: s.bod, konec: { x: s.bod.x + x, y: s.bod.y + y }, obdelnik: obdelnik(s, posun) });
+        }
+        return posuny;
     }
 
     function rozmisti() {
@@ -135,9 +153,13 @@ export function vytvorStitky(katalog, priKliku, prekazky) {
             return s.bod.x >= 0 && s.bod.x <= clientWidth && s.bod.y >= 0 && s.bod.y <= clientHeight
                 && predKamerou(s.poloha);
         });
-        const hotove = [];
+        let posuny = rozvrhni(zobrazene, kotvy);
+        for (let i = 1; maloMista && stesnane && i < zobrazene.length; i++) {
+            const jine = rozvrhni([...zobrazene.slice(i), ...zobrazene.slice(0, i)], kotvy);
+            if (!stesnane) posuny = jine;
+        }
         for (const s of zobrazene) {
-            const posun = kotvy.includes(s) ? umisti(s, hotove, kotvy) : undefined;
+            const posun = posuny.get(s);
             s.element.classList.toggle('mimo', !posun);
             if (!posun) continue;
             s.posun = posun;
@@ -145,7 +167,6 @@ export function vytvorStitky(katalog, priKliku, prekazky) {
             s.tlacitko.style.transform = `translate(${Math.round(x - s.sirka / 2)}px, ${Math.round(y - s.vyska / 2)}px)`;
             s.linka.setAttribute('x2', x);
             s.linka.setAttribute('y2', y);
-            hotove.push({ bod: s.bod, konec: { x: s.bod.x + x, y: s.bod.y + y }, obdelnik: obdelnik(s, posun) });
         }
     }
 
@@ -160,8 +181,10 @@ export function vytvorStitky(katalog, priKliku, prekazky) {
 
     return {
         rozmisti,
-        /** Nechá v mapě jen štítky daných tras. */
-        prekresli(trasy) {
+        /** Nechá v mapě jen štítky daných tras. Pro malý displej mají v trasy.json vlastní posun. */
+        prekresli(trasy, naMobilu) {
+            maloMista = naMobilu;
+            for (const s of stitky) s.chtene = s.trasa[naMobilu ? 'stitek_posun_mobil' : 'stitek_posun'] ?? POSUN;
             zobrazene = stitky.filter((s) => trasy.includes(s.trasa));
             for (const s of stitky) {
                 if (!zobrazene.includes(s)) {
