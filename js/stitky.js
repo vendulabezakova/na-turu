@@ -2,7 +2,7 @@
 // k obdélníku a obdélník se při pohybu mapy posune, kdyby měl něco zakrýt.
 import * as maplibregl from 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.22.0/dist/maplibre-gl.mjs';
 import { map } from './map.js';
-import { hodnota, prvek, tlacitko } from './panel.js';
+import { hodnota, prvek, tlacitko } from './prvky.js';
 
 const MEZERA = 8; // nejmenší odstup obdélníku od všeho ostatního v px
 const NAVRAT = 12; // o kolik víc místa musí být, aby se štítek vrátil na místo z trasy.json

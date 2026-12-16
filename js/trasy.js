@@ -5,7 +5,8 @@ import { map } from './map.js';
 const SEDA = '#8c8570';
 
 async function nactiJson(url) {
-    const odpoved = await fetch(url);
+    // Prohlížeč se zeptá, jestli se soubor nezměnil, ať nezůstane u starých dat.
+    const odpoved = await fetch(url, { cache: 'no-cache' });
     if (!odpoved.ok) throw new Error(`${url}: ${odpoved.status}`);
     return odpoved.json();
 }

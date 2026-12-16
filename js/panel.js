@@ -1,27 +1,10 @@
 // Panel s filtry, seznamem tras (mobil) a detailem trasy (desktop). Všechno se generuje
 // z data/trasy/trasy.json.
+import { vytvorPocasi } from './pocasi.js';
+import { hodnota, prvek, tlacitko } from './prvky.js';
 
 const mnozne = new Intl.PluralRules('cs');
 const TVARY = { one: 'trasa', few: 'trasy', many: 'trasy', other: 'tras' };
-
-/** Číslo naformátuje s jednotkou, zástupný text v hranatých závorkách nechá být. */
-export function hodnota(h, jednotka, desetin = 0) {
-    if (typeof h !== 'number') return h;
-    return `${h.toLocaleString('cs-CZ', { minimumFractionDigits: desetin })} ${jednotka}`;
-}
-
-export function prvek(znacka, trida, ...obsah) {
-    const e = document.createElement(znacka);
-    if (trida) e.className = trida;
-    e.append(...obsah);
-    return e;
-}
-
-export function tlacitko(trida, ...obsah) {
-    const e = prvek('button', trida, ...obsah);
-    e.type = 'button';
-    return e;
-}
 
 /**
  * Vytvoří obsah panelu.
@@ -96,19 +79,19 @@ export function vytvorPanel(katalog, volani) {
         return nazvy.length ? `Filtr: ${nazvy.join(', ')} (${pocetTras})` : `Filtrovat trasy (${pocetTras})`;
     }
 
-    let vDetailu = null;
+    let idDetailu = null;
     function prekresliDetail(trasa) {
-        if (trasa?.id === vDetailu) return;
-        vDetailu = trasa?.id;
+        if (trasa?.id === idDetailu) return;
+        idDetailu = trasa?.id;
         panel.classList.toggle('s-detailem', Boolean(trasa));
         detail.hidden = !trasa;
         detail.replaceChildren(...(trasa ? obsahDetailu(trasa, katalog, volani.prehled) : []));
         panel.scrollTop = 0;
     }
 
-    function prekresli({ viditelne, rozbalena, vybrana }) {
+    function prekresli({ viditelne, rozbalena, vDetailu: trasa }) {
         filtrovat.textContent = popisFiltru(viditelne.length);
-        prekresliDetail(vybrana);
+        prekresliDetail(trasa);
         pocet.textContent = `${viditelne.length} ${TVARY[mnozne.select(viditelne.length)]}`;
         prazdno.hidden = viditelne.length > 0;
         for (const [id, karta] of karty) {
@@ -189,6 +172,7 @@ function obsahDetailu(trasa, katalog, zpet) {
             udaj('Čas chůze', hodnota(trasa.cas_h, 'h'))),
         prvek('p', '', trasa.popis),
         ...(trasa.data.features.length > 1 ? [tabulkaDni(trasa)] : []),
+        ...(trasa.demo ? [] : [vytvorPocasi(trasa)]),
         prvek('p', 'priprava', 'Spoje: v přípravě'),
         prvek('p', 'priprava', 'Článek na blogu (v přípravě)'),
     ];

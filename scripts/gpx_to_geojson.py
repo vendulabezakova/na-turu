@@ -5,6 +5,7 @@ Spuštění z kořene projektu:
     python3 scripts/gpx_to_geojson.py
 
 Všechna čísla se počítají z původních bodů GPX, zjednodušuje se jen kreslená čára.
+U každého dne je i start, nejvyšší bod a cíl s výškou, stahuje se pro ně předpověď počasí.
 Stoupání a klesání je prostý součet výškových rozdílů mezi sousedními body, bez vyhlazení.
 """
 import json
@@ -87,12 +88,25 @@ def poloha(bod):
     return [bod[0], bod[1]]
 
 
+def misto(bod):
+    return {"vyska_m": round(bod[2]), "poloha": poloha(bod)}
+
+
 def den(cislo, body, odkud, kam):
     cara = zjednodus(body, TOLERANCE_M)
-    print(f"den {cislo}: {len(body)} -> {len(cara)} bodů, {statistiky(body)}")
+    nejvyssi = max(body, key=lambda b: b[2])
+    print(f"den {cislo}: {len(body)} -> {len(cara)} bodů, {statistiky(body)}, nejvýš {nejvyssi[2]:.0f} m")
     return {
         "type": "Feature",
-        "properties": {"den": cislo, "odkud": odkud, "kam": kam, **statistiky(body)},
+        "properties": {
+            "den": cislo,
+            "odkud": odkud,
+            "kam": kam,
+            **statistiky(body),
+            "start": misto(body[0]),
+            "nejvyssi_bod": misto(nejvyssi),
+            "cil": misto(body[-1]),
+        },
         "geometry": {"type": "LineString", "coordinates": [poloha(b) for b in cara]},
     }
 
@@ -108,7 +122,7 @@ def main():
         "properties": {
             "nazev": NAZEV,
             **statistiky(body),
-            "nejvyssi_bod": {"vyska_m": round(nejvyssi[2]), "poloha": poloha(nejvyssi)},
+            "nejvyssi_bod": misto(nejvyssi),
             "start": {"nazev": START, "poloha": poloha(body[0])},
             "nocleh": {"nazev": NOCLEH, "poloha": poloha(body[deleni])},
             "cil": {"nazev": CIL, "poloha": poloha(body[-1])},

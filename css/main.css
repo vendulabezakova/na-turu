@@ -542,6 +542,74 @@ button:focus-visible {
     }
 }
 
+/* Počasí v detailu trasy */
+.pocasi {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+    padding: 14px 0;
+    border: solid var(--linka);
+    border-width: 1px 0;
+}
+
+.pocasi h3,
+.pocasi h4 {
+    margin: 0;
+}
+
+.pocasi h3 {
+    font: 600 20px/1.2 var(--nadpis);
+}
+
+.pocasi h4 {
+    font-size: 15px;
+}
+
+.pocasi-mozna,
+.pocasi-drobne {
+    color: var(--tlumena);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.pocasi a {
+    color: inherit;
+}
+
+.pocasi-dny {
+    display: grid;
+    gap: 14px;
+}
+
+.pocasi-den {
+    display: grid;
+    gap: 4px;
+}
+
+.panel .pocasi dl {
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
+    padding: 0;
+    border: 0;
+}
+
+.panel .pocasi dd {
+    font-size: 15px;
+}
+
+.pocasi-vrchol {
+    margin-top: 4px;
+    font-size: 14px;
+}
+
+.pocasi-vrchol.varovani {
+    padding: 6px 10px;
+    border-left: 3px solid #a3200d;
+    background: #f6dcd3;
+    color: #8c1a0a;
+    font-weight: 600;
+}
+
 /* V užším okně by na logo dosáhl text atribuce, proto je nad ním. */
 @media (min-width: 700px) and (max-width: 819px) {
     .maplibregl-ctrl-top-left {

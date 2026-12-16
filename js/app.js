@@ -79,7 +79,7 @@ async function spust() {
         if (!viditelne.some((t) => t.id === stav.vybrana)) stav.vybrana = null;
         if (!viditelne.some((t) => t.id === stav.rozbalena)) stav.rozbalena = null;
         const vybrana = najdi(stav.vybrana);
-        panel.prekresli({ viditelne, rozbalena: stav.rozbalena, vybrana });
+        panel.prekresli({ viditelne, rozbalena: stav.rozbalena, vDetailu: mobil.matches ? undefined : vybrana });
         prekresliMapu({ viditelne, vybrana, barevne: !mobil.matches });
         zmerPrekazky();
         prekresliStitky(vybrana || mobil.matches ? [] : viditelne); // na mobilu je místo nich seznam
