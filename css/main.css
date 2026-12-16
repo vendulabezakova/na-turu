@@ -1,0 +1,13 @@
+body {
+    margin: 0;
+}
+
+#map {
+    position: fixed;
+    inset: 0;
+}
+
+.mapy-logo img {
+    display: block;
+    width: 100px;
+}
