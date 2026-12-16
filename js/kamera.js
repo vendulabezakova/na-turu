@@ -3,22 +3,29 @@ import { map, nastavNejmensiZoom, OBLAST } from './map.js';
 
 const PREHLED = { pitch: 50, bearing: -12 };
 const DRIFT = { stupneZaS: 1, dojezd: 2, snimkuZaS: 30 }; // délka je v js/config.js
+const ODSTUP = 16; // mezera v px mezi oblastí a panelem nebo ovládáním v celkovém pohledu
 const ZDROJE_DLAZDIC = ['mapy', 'teren', 'stinovani'];
 
-let okraje = () => ({ top: 0, right: 0, bottom: 0, left: 0 });
+let okrajeTrasy = () => ({ top: 0, right: 0, bottom: 0, left: 0 });
+let okrajePrehledu = () => [okrajeTrasy()];
+let prekazkyPrehledu = () => [];
 
-/** Nastaví funkci, která vrací odsazení záběru od krajů (panel, ovládání). */
-export function nastavOkraje(funkce) {
-    okraje = funkce;
+/**
+ * Nastaví funkce, které vracejí odsazení záběru od krajů (panel, ovládání). Pro celkový pohled
+ * jich je víc na výběr a k nim obdélníky, kterým se má vyhnout.
+ */
+export function nastavOkraje({ trasa, prehled, prekazky }) {
+    okrajeTrasy = trasa;
+    okrajePrehledu = prehled;
+    prekazkyPrehledu = prekazky;
 }
 
 /**
  * Najde záběr, do kterého se vejdou všechny body i při náklonu. Vestavěné
  * fitBounds náklon nepočítá a u šikmého pohledu část trasy usekne.
  */
-function zaber(body, { pitch, bearing, maxZoom = 14 }) {
+function zaber(body, { pitch, bearing, padding, prekazky = [], maxZoom = 14 }) {
     const { clientWidth: sirka, clientHeight: vyska } = map.getContainer();
-    const padding = okraje();
     const volnaSirka = Math.max(sirka - padding.left - padding.right, 80);
     const volnaVyska = Math.max(vyska - padding.top - padding.bottom, 80);
 
@@ -33,6 +40,8 @@ function zaber(body, { pitch, bearing, maxZoom = 14 }) {
         const y = (0.5 - Math.asinh(Math.tan(lat * rad)) / (2 * Math.PI)) * 512;
         return [x * cosB + y * sinB, -x * sinB + y * cosB];
     });
+    const jeVPrekazce = (x, y) => prekazky.some((p) => (
+        x > p.left - ODSTUP && x < p.right + ODSTUP && y > p.top - ODSTUP && y < p.bottom + ODSTUP));
     const stredRozsahu = (h) => (Math.min(...h) + Math.max(...h)) / 2;
     const rozsah = (h) => Math.max(...h) - Math.min(...h);
 
@@ -54,7 +63,11 @@ function zaber(body, { pitch, bearing, maxZoom = 14 }) {
             sy += stredRozsahu(naObrazovce.map((b) => b[1])) / cosP / meritko;
         }
         const vejdeSe = rozsah(naObrazovce.map((b) => b[0])) <= volnaSirka
-            && rozsah(naObrazovce.map((b) => b[1])) <= volnaVyska;
+            && rozsah(naObrazovce.map((b) => b[1])) <= volnaVyska
+            && !naObrazovce.some(([x, y]) => jeVPrekazce(
+                padding.left + volnaSirka / 2 + x,
+                padding.top + volnaVyska / 2 + y,
+            ));
         return vejdeSe ? [sx, sy] : null;
     }
 
@@ -77,14 +90,17 @@ function zaber(body, { pitch, bearing, maxZoom = 14 }) {
 }
 
 function zaberPrehledu() {
-    const prehled = zaber(OBLAST, PREHLED);
+    const prekazky = prekazkyPrehledu();
+    const prehled = okrajePrehledu()
+        .map((padding) => zaber(OBLAST, { ...PREHLED, padding, prekazky }))
+        .reduce((a, b) => (b.zoom > a.zoom ? b : a)); // ten, kde je oblast největší
     nastavNejmensiZoom(prehled.zoom); // dál než na celou oblast se oddálit nedá
     return prehled;
 }
 
 export function letNaTrasu(body) {
     ukonciUvod();
-    map.flyTo({ ...zaber(body, { pitch: 60, bearing: 0 }), maxDuration: 3500 });
+    map.flyTo({ ...zaber(body, { pitch: 60, bearing: 0, padding: okrajeTrasy() }), maxDuration: 3500 });
 }
 
 export function letNaPrehled() {

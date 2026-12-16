@@ -20,6 +20,8 @@
       "stoupani_m": 1203,
       "klesani_m": 1094,
       "popis": "Halenkov, zast. → Chata Bačkárka → Velké Karlovice",
+      "cas_h": "[h]",
+      "stitek_posun": [-190, 110],
       "geojson": "data/trasy/javorniky-2-dny.geojson",
       "barva": "#4b2ea6",
       "demo": false
@@ -33,6 +35,8 @@
       "stoupani_m": "[m]",
       "klesani_m": "[m]",
       "popis": "[start] → [cíl]",
+      "cas_h": "[h]",
+      "stitek_posun": [-120, -110],
       "geojson": "data/trasy/demo-b.geojson",
       "barva": "#0f6e68",
       "demo": true
@@ -46,6 +50,8 @@
       "stoupani_m": "[m]",
       "klesani_m": "[m]",
       "popis": "[start] → [cíl]",
+      "cas_h": "[h]",
+      "stitek_posun": [150, -100],
       "geojson": "data/trasy/demo-c.geojson",
       "barva": "#b0431e",
       "demo": true

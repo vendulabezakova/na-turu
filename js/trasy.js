@@ -45,9 +45,9 @@ export function pridejTrasy(trasy, priKliku) {
         paint,
     }, 'prekryv-0'); // pod překryv
 
-    // Samotná šedá na zeleném podkladu zaniká, proto má pod sebou světlý lem.
+    // Čáry na zeleném podkladu zanikají, proto mají pod sebou světlý lem.
     pridej('trasy-ostatni-okraj', { 'line-color': '#ffffff', 'line-width': sirka(8, 8, 11) });
-    pridej('trasy-ostatni', { 'line-color': SEDA, 'line-width': sirka(4, 4, 6) });
+    pridej('trasy-ostatni', { 'line-color': ['get', 'barva'], 'line-width': sirka(4, 4, 6) });
     pridej('trasa-okraj', { 'line-color': '#ffffff', 'line-width': sirka(7, 11, 20) });
     pridej('trasa', { 'line-color': ['get', 'barva'], 'line-width': sirka(4, 7, 13) });
     // Neviditelná širší čára, aby se trasa dala trefit prstem.
@@ -59,10 +59,13 @@ export function pridejTrasy(trasy, priKliku) {
 
     let znacky = [];
 
-    return function prekresli({ viditelne, vybrana }) {
+    return function prekresli({ viditelne, vybrana, barevne }) {
         const vFiltru = ['in', ['get', 'trasa'], ['literal', viditelne.map((t) => t.id)]];
         const jeVybrana = ['==', ['get', 'trasa'], vybrana?.id ?? ''];
-        for (const [vrstva, kryti] of [['trasy-ostatni-okraj', 0.8], ['trasy-ostatni', 0.5]]) {
+        // Barevné trasy (desktop) jsou v přehledu plné a vedle vybrané zeslábnou, jinak jsou šedé.
+        const [krytiOkraje, krytiCary] = !barevne ? [0.8, 0.5] : vybrana ? [0.35, 0.35] : [1, 1];
+        map.setPaintProperty('trasy-ostatni', 'line-color', barevne ? ['get', 'barva'] : SEDA);
+        for (const [vrstva, kryti] of [['trasy-ostatni-okraj', krytiOkraje], ['trasy-ostatni', krytiCary]]) {
             map.setFilter(vrstva, ['!', jeVybrana]);
             map.setPaintProperty(vrstva, 'line-opacity', ['case', vFiltru, kryti, 0.1]);
         }

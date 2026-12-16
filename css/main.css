@@ -117,6 +117,58 @@ body {
     box-shadow: 0 0 0 1px #33291f;
 }
 
+/* Štítky tras v přehledu: kotva je bod na trase, poloha obdélníku se počítá v js/stitky.js. */
+.kotva {
+    width: 0;
+    height: 0;
+}
+
+.kotva.mimo {
+    visibility: hidden;
+}
+
+.kotva svg {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.kotva line {
+    stroke: #2f2c24;
+    stroke-width: 1.5px;
+}
+
+.stitek-trasy {
+    position: absolute;
+    top: 0;
+    left: 0;
+    min-height: 44px;
+    padding: 7px 12px 8px;
+    border: 1px solid #2f2c24;
+    border-radius: 4px;
+    background: #f4f1e8;
+    color: #2f2c24;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.stitek-trasy:hover .trasa-nazev {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.stitek-trasy .trasa-nazev {
+    font-size: 17px;
+}
+
+.stitek-udaje {
+    display: block;
+    font: 400 13px/1.45 'IBM Plex Sans', sans-serif;
+}
+
 /* Tlačítka */
 button {
     color: inherit;
@@ -184,7 +236,10 @@ button:focus-visible {
     letter-spacing: 0.42em;
 }
 
-.sbalit {
+.sbalit,
+.zavrit,
+.filtrovat,
+.detail {
     display: none;
 }
 
@@ -296,26 +351,26 @@ button:focus-visible {
     padding: 0 0 16px 24px;
 }
 
-.trasa-detail table {
+.panel table {
     width: 100%;
     border-collapse: collapse;
     font-size: 14px;
     font-variant-numeric: tabular-nums;
 }
 
-.trasa-detail th,
-.trasa-detail td {
+.panel th,
+.panel td {
     padding: 4px 0;
     font-weight: 400;
     text-align: right;
 }
 
-.trasa-detail th {
+.panel th {
     text-align: left;
 }
 
-.trasa-detail tfoot th,
-.trasa-detail tfoot td {
+.panel tfoot th,
+.panel tfoot td {
     border-top: 1px solid var(--linka);
     font-weight: 600;
 }
@@ -342,10 +397,159 @@ button:focus-visible {
     font-size: 14px;
 }
 
-/* Logo Mapy.com je povinné, na desktopu ho proto panel odsune doprava. */
+/* Desktop: malý panel v rohu, filtry na rozkliknutí, místo seznamu štítky v mapě. */
 @media (min-width: 700px) {
+    /* Logo Mapy.com je povinné, proto je dole, kam panel nedosáhne. */
     .maplibregl-ctrl-top-left {
-        left: calc(min(460px, 48vw) + 26px);
+        top: auto;
+        bottom: 0;
+    }
+
+    .panel {
+        width: auto;
+        min-width: 280px;
+        max-width: min(380px, 48vw);
+        max-height: calc(100% - 76px);
+        padding: 18px 20px 20px;
+    }
+
+    .panel.filtry-otevrene,
+    .panel.s-detailem {
+        width: min(380px, 48vw);
+    }
+
+    .filtrovat {
+        display: block;
+        flex: none;
+        min-height: 44px;
+        margin-top: 16px;
+        padding: 0 14px;
+        border: 1px solid var(--inkoust);
+        border-radius: 4px;
+        background: none;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    .filtry-otevrene .zavrit,
+    .zavrit-detail {
+        display: block;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        font-size: 28px;
+        line-height: 1;
+    }
+
+    .filtry-otevrene .zavrit {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+    }
+
+    .panel:not(.filtry-otevrene) .filtry,
+    .panel:not(.filtry-otevrene, .chyba) .pocet,
+    .seznam .trasa {
+        display: none;
+    }
+
+    .pocet {
+        padding: 0;
+        border: 0;
+    }
+
+    .prazdno {
+        padding: 10px 0 0;
+    }
+
+    /* Detail trasy nahradí zbytek panelu. */
+    .s-detailem > :not(.detail) {
+        display: none;
+    }
+
+    .panel.s-detailem {
+        padding-top: 8px;
+    }
+
+    .detail {
+        display: grid;
+        justify-items: start;
+        gap: 12px;
+        min-height: 0;
+        margin: 0 -12px;
+        padding: 0 12px;
+        overflow-y: auto;
+        scrollbar-color: var(--linka) transparent;
+        scrollbar-width: thin;
+    }
+
+    .detail-lista {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .zavrit-detail {
+        margin-right: -12px;
+    }
+
+    .vsechny {
+        min-height: 44px;
+        margin-left: -8px;
+        padding: 0 8px;
+        border: 0;
+        background: none;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .detail :focus-visible {
+        outline-offset: -2px;
+    }
+
+    .detail h2 {
+        margin: 0;
+        font: 600 28px/1.15 var(--nadpis);
+    }
+
+    .detail .detail-typ {
+        margin-top: -6px;
+        color: var(--tlumena);
+    }
+
+    .detail dl {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 16px;
+        width: 100%;
+        margin: 0;
+        padding: 12px 0;
+        border: solid var(--linka);
+        border-width: 1px 0;
+    }
+
+    .detail dt {
+        color: var(--tlumena);
+        font-size: 13px;
+    }
+
+    .detail dd {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+    }
+}
+
+/* V užším okně by na logo dosáhl text atribuce, proto je nad ním. */
+@media (min-width: 700px) and (max-width: 819px) {
+    .maplibregl-ctrl-top-left {
+        bottom: 34px;
+    }
+
+    .panel {
+        max-height: calc(100% - 110px);
     }
 }
 
@@ -355,8 +559,7 @@ button:focus-visible {
         overflow-y: auto;
     }
 
-    .seznam {
-        flex: none;
+    .detail {
         overflow: visible;
     }
 }
